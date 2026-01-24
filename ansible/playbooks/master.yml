@@ -1,0 +1,63 @@
+- name: Initialize Kubernetes master
+  hosts: k8s_master
+  become: true
+
+  vars_files:
+    - ../group_vars/all.yml
+
+  vars:
+    pod_network_cidr: "{{ pod_network_cidr | default('192.168.0.0/16') }}"
+    service_cidr: "{{ service_cidr | default('10.96.0.0/12') }}"
+    calico_manifest_url: "{{ calico_manifest_url | default('https://raw.githubusercontent.com/projectcalico/calico/v3.27.0/manifests/calico.yaml') }}"
+
+  tasks:
+    - name: Check if cluster already initialized
+      stat:
+        path: /etc/kubernetes/admin.conf
+      register: adminconf
+
+    - name: kubeadm init (only first time)
+      command: >
+        kubeadm init
+        --pod-network-cidr={{ pod_network_cidr }}
+        --service-cidr={{ service_cidr }}
+      when: not adminconf.stat.exists
+
+    - name: Ensure .kube dir exists for ubuntu user
+      file:
+        path: /home/ubuntu/.kube
+        state: directory
+        owner: ubuntu
+        group: ubuntu
+        mode: "0755"
+
+    - name: Copy admin kubeconfig to ubuntu user
+      copy:
+        src: /etc/kubernetes/admin.conf
+        dest: /home/ubuntu/.kube/config
+        remote_src: true
+        owner: ubuntu
+        group: ubuntu
+        mode: "0600"
+
+    - name: Install Calico CNI (idempotent)
+      become_user: ubuntu
+      environment:
+        KUBECONFIG: /home/ubuntu/.kube/config
+      command: kubectl apply -f {{ calico_manifest_url }}
+      register: calico_apply
+      changed_when: "'created' in calico_apply.stdout or 'configured' in calico_apply.stdout"
+
+    - name: Create join command
+      command: kubeadm token create --print-join-command
+      register: join_cmd
+      changed_when: false
+
+    - name: Save join command on control node
+      delegate_to: localhost
+      become: false
+      copy:
+        dest: /tmp/kubeadm_join.sh
+        content: |
+          {{ join_cmd.stdout }} --v=5
+        mode: "0700"

@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: todo-backend-config
+  namespace: todo
+data:
+  PORT: "8080"
+  BYPASS_AUTH: "false"
+  # If using in-cluster mongo:
+  MONGO_URI: "mongodb://todo-mongo:27017/todo_db"
+  # If using Atlas, replace MONGO_URI with your Atlas URI (recommended for real prod).
+

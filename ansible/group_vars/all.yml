@@ -1,0 +1,5 @@
+kubernetes_version: "1.29.0-1.1"
+pod_network_cidr: "192.168.0.0/16"   # Calico default
+service_cidr: "10.96.0.0/12"
+containerd_pause_image: "registry.k8s.io/pause:3.9"
+calico_manifest_url: "https://raw.githubusercontent.com/projectcalico/calico/v3.27.0/manifests/calico.yaml"

@@ -1,0 +1,42 @@
+name: Prod - Deploy to Kubernetes
+
+on:
+  push:
+    branches: ["main"]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v3
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v2
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v1
+
+      - name: Build & Push Backend Image
+        run: |
+          docker build -t backend ./todo-app-backend
+          docker tag backend:latest ${{ secrets.ECR_REGISTRY }}/primus-capstone-backend:latest
+          docker push ${{ secrets.ECR_REGISTRY }}/primus-capstone-backend:latest
+
+      - name: Build & Push Frontend Image
+        run: |
+          docker build -t frontend ./todo-app-ui
+          docker tag frontend:latest ${{ secrets.ECR_REGISTRY }}/primus-capstone-frontend:latest
+          docker push ${{ secrets.ECR_REGISTRY }}/primus-capstone-frontend:latest
+
+      - name: Decode kubeconfig
+        run: echo "${{ secrets.KUBE_CONFIG_DATA }}" | base64 --decode > $HOME/.kube/config
+
+      - name: Deploy Kubernetes manifests
+        run: |
+          kubectl apply -f k8s/

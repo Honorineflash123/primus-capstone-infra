@@ -1,0 +1,20 @@
+- name: Join Kubernetes workers
+  hosts: k8s_workers
+  become: true
+
+  tasks:
+    - name: Check if worker already joined
+      stat:
+        path: /etc/kubernetes/kubelet.conf
+      register: kubeletconf
+
+    - name: Read join command from control node
+      delegate_to: localhost
+      become: false
+      command: cat /tmp/kubeadm_join.sh
+      register: joinfile
+      changed_when: false
+
+    - name: Join the cluster
+      command: "{{ joinfile.stdout }}"
+      when: not kubeletconf.stat.exists
