@@ -1,0 +1,25 @@
+name: CD - Deploy (dev)
+
+on:
+  push:
+    branches: ["dev"]
+    paths:
+      - "k8s/**"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set kubeconfig
+        run: |
+          mkdir -p $HOME/.kube
+          echo "${{ secrets.KUBE_CONFIG_DATA }}" | base64 --decode > $HOME/.kube/config
+          chmod 600 $HOME/.kube/config
+
+      - name: Deploy manifests
+        run: |
+          kubectl apply -f k8s/
+          kubectl get pods -A
