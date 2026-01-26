@@ -13,3 +13,7 @@
 # IDE / OS
 .vscode/
 .DS_Store
+
+# never commit kubeconfig
+kubeconfig.yaml
+kubeconfig.b64
