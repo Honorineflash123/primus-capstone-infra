@@ -3,12 +3,13 @@ name: CD - Deploy (dev)
 on:
   push:
     branches: ["dev"]
-  workflow_dispatch:
+    paths:
+      - "k8s/**"
+  workflow_dispatch: {}
 
 jobs:
   deploy:
-    name: Deploy to cluster
-    runs-on: self-hosted
+    runs-on: [self-hosted, ec2-runner-01]
 
     env:
       KUBECONFIG: /home/ubuntu/.kube/config
@@ -17,21 +18,13 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v4
 
-      - name: Who am I + where am I (debug)
+      - name: Verify cluster access
         run: |
-          whoami
-          hostname
-          pwd
-          ls -la
-
-      - name: Verify kubectl + cluster access
-        run: |
-          which kubectl
           kubectl version --client
-          ls -la /home/ubuntu/.kube/config
           kubectl get nodes -o wide
 
       - name: Deploy manifests
         run: |
           kubectl apply -f k8s/ --validate=false
           kubectl get pods -A
+
