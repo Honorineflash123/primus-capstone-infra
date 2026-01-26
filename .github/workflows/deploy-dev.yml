@@ -6,23 +6,15 @@ on:
     paths:
       - "k8s/**"
 
-concurrency:
-  group: deploy-dev
-  cancel-in-progress: true
-
 jobs:
   deploy:
     runs-on: [self-hosted, Linux, X64]
 
     steps:
-      - name: Checkout repo
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
       - name: Verify cluster access
-        run: |
-          kubectl get nodes
+        run: kubectl get nodes
 
       - name: Deploy manifests
-        run: |
-          kubectl apply -f k8s/ --validate=false
-          kubectl get pods -A
+        run: kubectl apply -f k8s/ --validate=false
