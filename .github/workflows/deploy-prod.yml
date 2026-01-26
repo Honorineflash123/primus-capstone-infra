@@ -1,0 +1,36 @@
+name: CD - Deploy (prod)
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "k8s/**"
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, Linux, X64]
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Verify cluster access
+        run: |
+          kubectl version --client
+          kubectl cluster-info
+          kubectl get nodes -o wide
+
+      - name: Deploy manifests
+        run: |
+          kubectl apply -f k8s/
+          kubectl get pods -A
+
+      # OPTIONAL: only if you know the deployment names
+      - name: Rollout status (optional)
+        run: |
+          kubectl rollout status deploy/todo-backend --timeout=180s || true
+          kubectl rollout status deploy/todo-frontend --timeout=180s || true

@@ -6,20 +6,31 @@ on:
     paths:
       - "k8s/**"
 
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: true
+
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64]
+
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
 
-      - name: Set kubeconfig
+      - name: Verify cluster access
         run: |
-          mkdir -p $HOME/.kube
-          echo "${{ secrets.KUBE_CONFIG_DATA }}" | base64 --decode > $HOME/.kube/config
-          chmod 600 $HOME/.kube/config
+          kubectl version --client
+          kubectl cluster-info
+          kubectl get nodes -o wide
 
-      - name: Deploy manifests
+      - name: Deploy manifests (dev)
         run: |
           kubectl apply -f k8s/
           kubectl get pods -A
+
+      # OPTIONAL: adjust names/namespace when you paste kubectl get deploy -A
+      - name: Rollout status (optional)
+        run: |
+          kubectl rollout status deploy/todo-backend --timeout=180s || true
+          kubectl rollout status deploy/todo-frontend --timeout=180s || true
