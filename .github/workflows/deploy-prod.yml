@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   deploy:
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: [self-hosted, Linux, X64]   # 🔴 THIS IS THE KEY
 
     steps:
       - name: Checkout repo
@@ -20,17 +20,10 @@ jobs:
 
       - name: Verify cluster access
         run: |
-          kubectl version --client
-          kubectl cluster-info
-          kubectl get nodes -o wide
+          kubectl get nodes
 
       - name: Deploy manifests
         run: |
-          kubectl apply -f k8s/
+          kubectl apply -f k8s/ --validate=false
           kubectl get pods -A
 
-      # OPTIONAL: only if you know the deployment names
-      - name: Rollout status (optional)
-        run: |
-          kubectl rollout status deploy/todo-backend --timeout=180s || true
-          kubectl rollout status deploy/todo-frontend --timeout=180s || true

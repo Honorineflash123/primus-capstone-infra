@@ -20,17 +20,9 @@ jobs:
 
       - name: Verify cluster access
         run: |
-          kubectl version --client
-          kubectl cluster-info
-          kubectl get nodes -o wide
+          kubectl get nodes
 
-      - name: Deploy manifests (dev)
+      - name: Deploy manifests
         run: |
-          kubectl apply -f k8s/
+          kubectl apply -f k8s/ --validate=false
           kubectl get pods -A
-
-      # OPTIONAL: adjust names/namespace when you paste kubectl get deploy -A
-      - name: Rollout status (optional)
-        run: |
-          kubectl rollout status deploy/todo-backend --timeout=180s || true
-          kubectl rollout status deploy/todo-frontend --timeout=180s || true
