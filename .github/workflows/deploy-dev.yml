@@ -5,24 +5,34 @@ on:
     branches: ["dev"]
     paths:
       - "k8s/**"
-  workflow_dispatch:
+  workflow_dispatch: {}
 
 jobs:
   deploy:
+    name: Deploy to cluster (dev)
     runs-on: [self-hosted, Linux, X64]
 
+    env:
+      KUBECONFIG: /home/ubuntu/.kube/config
+
     steps:
-      - name: Checkout
+      - name: Checkout repo
         uses: actions/checkout@v4
 
-      - name: Show runner user + kubeconfig
+      - name: Debug runner + kubeconfig
         run: |
+          echo "Runner host info:"
+          hostname
           whoami
-          echo "HOME=$HOME"
+          echo "kubectl:"
+          which kubectl
+          kubectl version --client
+          echo "kubeconfig:"
           ls -la /home/ubuntu/.kube/config || true
+          echo "Cluster nodes:"
+          kubectl get nodes -o wide
 
-      - name: Verify cluster access
-        run: kubectl get nodes
-
-      - name: Deploy manifests
-        run: kubectl apply -f k8s/ --validate=false
+      - name: Deploy manifests (dev)
+        run: |
+          kubectl apply -f k8s/ --validate=false
+          kubectl get pods -A
