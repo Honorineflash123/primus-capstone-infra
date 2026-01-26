@@ -9,8 +9,7 @@ on:
 
 jobs:
   deploy:
-    name: Deploy to cluster (dev)
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: self-hosted
 
     env:
       KUBECONFIG: /home/ubuntu/.kube/config
@@ -19,20 +18,12 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v4
 
-      - name: Debug runner + kubeconfig
+      - name: Verify cluster access
         run: |
-          echo "Runner host info:"
-          hostname
-          whoami
-          echo "kubectl:"
-          which kubectl
           kubectl version --client
-          echo "kubeconfig:"
-          ls -la /home/ubuntu/.kube/config || true
-          echo "Cluster nodes:"
           kubectl get nodes -o wide
 
-      - name: Deploy manifests (dev)
+      - name: Deploy manifests
         run: |
           kubectl apply -f k8s/ --validate=false
           kubectl get pods -A
