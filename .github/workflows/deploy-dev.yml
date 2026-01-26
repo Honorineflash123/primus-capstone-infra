@@ -7,7 +7,7 @@ on:
 
 jobs:
   deploy:
-    runs-on: self-hosted
+    runs-on: [self-hosted, Repository, Linux, X64]
 
     env:
       KUBECONFIG: /home/ubuntu/.kube/config
@@ -25,3 +25,4 @@ jobs:
         run: |
           kubectl apply -f k8s/ --validate=false
           kubectl get pods -A
+
